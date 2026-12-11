@@ -13,8 +13,8 @@
 <meta property="og:title" content="2026 Member Survey | Koda CrossFit Native">
 <meta property="og:description" content="Tell us what's working, what isn't, and what you want to see in 2027.">
 <meta name="twitter:card" content="summary">
-<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -505,7 +505,7 @@
 'use strict';
 
 // Koda Native's own Google Apps Script web app (see SETUP.md). Until it is set, the page is a preview and sends nothing.
-var API = '__NATIVE_API_URL__';
+var API = 'https://script.google.com/a/macros/kodacrossfitnative.com/s/AKfycbx9Uk0OmXRYR4p7H8ZnXuTDPROXBmNDswhSsqLTWs090xhhf28e5oU8lj84WTss8P_N8g/exec';
 var LOCAL = /^(localhost|127\.0\.0\.1|)$/.test(location.hostname);
 var QS; try { QS = new URLSearchParams(location.search); } catch (e) { QS = { get: function(){ return null; } }; }
 // A local copy never posts unless ?live=1 is added. ?test=1 marks a response as a test
