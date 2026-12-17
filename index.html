@@ -456,6 +456,33 @@
       </div>
 
       <div class="q">
+        <div class="q-label" id="l-kids">Are you interested in kids classes?</div>
+        <div class="q-body"><div class="chips" id="kids" role="group" aria-labelledby="l-kids"></div></div>
+        <div id="kidsAgesWrap" hidden>
+          <div class="q-label" id="l-kidAges" style="margin-top:18px">What ages?</div>
+          <div class="q-hint">Tap all that apply.</div>
+          <div class="q-body"><div class="chips" id="kidAges" role="group" aria-labelledby="l-kidAges"></div></div>
+        </div>
+      </div>
+
+      <div class="q">
+        <div class="q-label" id="l-res">Are you signing up for Koda Resolutions!?</div>
+        <div class="q-hint">Our nutrition and lifestyle challenge, January 11 to February 18.</div>
+        <div class="q-body"><div class="chips" id="resolutions" role="group" aria-labelledby="l-res"></div></div>
+      </div>
+
+      <div class="q">
+        <label class="q-label" for="biggestGoal">What is the biggest goal you have achieved here?</label>
+        <div class="q-body"><textarea id="biggestGoal" rows="2" maxlength="2000"></textarea></div>
+      </div>
+
+      <div class="q">
+        <div class="q-label" id="l-reach">Would you want a coach to reach out to you to help you achieve more specific goals?</div>
+        <div class="q-body"><div class="chips" id="reachOut" role="group" aria-labelledby="l-reach"></div></div>
+        <p class="q-hint" id="reachHint" hidden style="margin-top:10px">Great! Add your name and email at the bottom so we know who to reach out to.</p>
+      </div>
+
+      <div class="q">
         <label class="q-label" for="anything">Anything else you want us to know?</label>
         <div class="q-body"><textarea id="anything" rows="2" maxlength="3000"></textarea></div>
       </div>
@@ -513,6 +540,10 @@ var QS; try { QS = new URLSearchParams(location.search); } catch (e) { QS = { ge
 var PREVIEW = (LOCAL && QS.get('live') !== '1') || !/^https:\/\/script\.google\.com\//.test(API);
 var TEST = QS.get('test') === '1';
 if (LOCAL && QS.get('api')) API = QS.get('api');
+var KIDS = ['Yes','Maybe','No'];
+var KID_AGES = ['Under 5','5 to 7','8 to 12','Teens (13 to 17)'];
+var RESOLUTIONS = ["Yes, I'm in!",'Thinking about it','Not this time'];
+var REACH = ['Yes, please','No, thanks'];
 var STORE = 'koda-native-member-survey-2026';
 
 /* ---------- the questions' options (edit here) ---------- */
@@ -576,12 +607,12 @@ function newId(){
 }
 function blank(){
   return { rid:newId(), sat:null, nps:null, areas:{}, favorite:'', doesWell:'', changeOne:'', equipment:'', facility:'',
-    aspects:[], aspectOther:'', top:[], topNotes:{}, improve:{}, programs:[], scheduleNotes:'', tenure:'', attends:[], anything:'', name:'', email:'' };
+    aspects:[], aspectOther:'', top:[], topNotes:{}, improve:{}, programs:[], scheduleNotes:'', tenure:'', attends:[], kids:'', kidAges:[], resolutions:'', biggestGoal:'', reachOut:'', anything:'', name:'', email:'' };
 }
 function hasAnswers(s){
   return s.sat != null || s.nps != null || Object.keys(s.areas).length > 0 || s.aspects.length > 0 || s.top.length > 0 ||
-    Object.keys(s.improve).length > 0 || s.programs.length > 0 || s.attends.length > 0 || !!s.tenure ||
-    ['favorite','doesWell','changeOne','equipment','facility','scheduleNotes','anything','name','email'].some(function(k){ return !!String(s[k] || '').trim(); });
+    Object.keys(s.improve).length > 0 || s.programs.length > 0 || s.attends.length > 0 || !!s.tenure || !!s.kids || s.kidAges.length > 0 || !!s.resolutions || !!s.reachOut ||
+    ['favorite','doesWell','changeOne','equipment','facility','scheduleNotes','biggestGoal','anything','name','email'].some(function(k){ return !!String(s[k] || '').trim(); });
 }
 
 /* ---------- state (kept for this tab only, so a refresh doesn't lose answers) ---------- */
@@ -603,6 +634,11 @@ try {
       if (!base.improve || Array.isArray(base.improve)) base.improve = {};
       if (!base.topNotes || Array.isArray(base.topNotes)) base.topNotes = {};
       if (TENURE.indexOf(base.tenure) < 0) base.tenure = '';
+      if (KIDS.indexOf(base.kids) < 0) base.kids = '';
+      if (!Array.isArray(base.kidAges)) base.kidAges = [];
+      base.kidAges = base.kidAges.filter(function(a){ return KID_AGES.indexOf(a) >= 0; });
+      if (RESOLUTIONS.indexOf(base.resolutions) < 0) base.resolutions = '';
+      if (REACH.indexOf(base.reachOut) < 0) base.reachOut = '';
       state = base; restored = hasAnswers(state);
     }
   }
@@ -918,7 +954,7 @@ function payload(anon){
   var inOrder = function(arr, ref){ return arr.slice().sort(function(a, b){ return ref.indexOf(a) - ref.indexOf(b); }); };
   var other = state.aspectOther.trim();
   return {
-    action:'memberSurvey', v:1, rid:(TEST ? 'TEST-' : '') + state.rid, anonymous:anon,
+    action:'memberSurvey', v:2, rid:(TEST ? 'TEST-' : '') + state.rid, anonymous:anon,
     name: anon ? '' : state.name.trim(), email: anon ? '' : state.email.trim(),
     satisfaction: state.sat, recommend: state.nps, areas: state.areas,
     favorite: state.favorite.trim(), doesWell: state.doesWell.trim(), changeOne: state.changeOne.trim(),
@@ -929,6 +965,9 @@ function payload(anon){
     improve: COACHES.filter(function(n){ return has(state.improve, n); }).map(function(n){ return {coach:n, note:String(state.improve[n] || '').trim()}; }),
     programs: state.programs.map(function(p){ return {program: p.p === 'Other' ? 'Other: ' + ((p.other || '').trim() || 'not named') : p.p, slots: sortSlots(p.slots)}; }),
     scheduleNotes: state.scheduleNotes.trim(), tenure: state.tenure, attends: inOrder(state.attends, ATTENDS),
+    kidsInterest: state.kids, kidAges: state.kids && state.kids !== 'No' ? inOrder(state.kidAges, KID_AGES) : [],
+    resolutions: state.resolutions, biggestGoal: state.biggestGoal.trim(),
+    coachReachOut: state.reachOut,
     anythingElse: state.anything.trim(), src: String(QS.get('src') || '').slice(0, 40)
   };
 }
@@ -1001,7 +1040,11 @@ buildChips('aspects', 'aspects', ASPECTS, {onPaint:function(){
 var layoutTop = buildTop(), layoutImprove = buildImprove();
 buildChips('tenure', 'tenure', TENURE, {single:true});
 buildChips('attends', 'attends', ATTENDS);
-['favorite','doesWell','changeOne','equipment','facility','aspectOther','scheduleNotes','anything'].forEach(function(k){ bindText(k, k); });
+buildChips('kids', 'kids', KIDS, {single:true, onPaint:function(){ $('kidsAgesWrap').hidden = !(state.kids === 'Yes' || state.kids === 'Maybe'); }});
+buildChips('kidAges', 'kidAges', KID_AGES);
+buildChips('resolutions', 'resolutions', RESOLUTIONS, {single:true});
+buildChips('reachOut', 'reachOut', REACH, {single:true, onPaint:function(){ $('reachHint').hidden = state.reachOut !== 'Yes, please'; }});
+['favorite','doesWell','changeOne','equipment','facility','aspectOther','scheduleNotes','biggestGoal','anything'].forEach(function(k){ bindText(k, k); });
 bindText('fName', 'name'); bindText('fEmail', 'email');
 renderPrograms();
 $('progAdd').addEventListener('click', function(){ pickerOpen = true; renderPrograms(); var c = $('progChips').querySelector('.chip'); if (c) c.focus({preventScroll:true}); });

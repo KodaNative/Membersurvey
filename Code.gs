@@ -25,7 +25,8 @@ var RESPONSE_HEADERS = ['Submitted', 'Response ID', 'Source', 'Test', 'Anonymous
   .concat(AREAS.map(function (a) { return a[1] + ' (1 to 5)'; }))
   .concat(['Favorite part', 'Koda does well', 'Change one thing', 'Equipment wish', 'Facility wish',
     'Coaching aspects that matter', 'Top coaches', 'Coaches needing improvement', 'Programs and times requested',
-    'Schedule notes', 'Member for', 'Usually takes', 'Anything else']);
+    'Schedule notes', 'Member for', 'Usually takes', 'Anything else',
+    'Interested in kids classes', 'Kids ages', 'Koda Resolutions', 'Biggest goal achieved', 'Wants a coach to reach out']);
 
 var TABS = {
   'Responses': RESPONSE_HEADERS,
@@ -79,7 +80,8 @@ function doPost(e) {
         programs.map(function (p) {
           return clip_(p && p.program, 120) + (p && Array.isArray(p.slots) && p.slots.length ? ': ' + p.slots.map(function (s) { return clip_(s, 20); }).join(', ') : '');
         }).join(' | '),
-        clip_(body.scheduleNotes), clip_(body.tenure, 40), list(body.attends), clip_(body.anythingElse)]);
+        clip_(body.scheduleNotes), clip_(body.tenure, 40), list(body.attends), clip_(body.anythingElse),
+        clip_(body.kidsInterest, 40), list(body.kidAges), clip_(body.resolutions, 60), clip_(body.biggestGoal), clip_(body.coachReachOut, 40)]);
     responses.appendRow(row.map(safe_));
 
     var from = anon ? 'Anonymous' : clip_(body.name, 120);
@@ -140,7 +142,9 @@ function clearTests() {
 function ensureTabs_(ss) {
   Object.keys(TABS).forEach(function (name) {
     var sh = ss.getSheetByName(name) || ss.insertSheet(name);
-    if (sh.getLastRow() === 0) {
+    var have = sh.getLastRow() === 0 ? 0 : sh.getLastColumn();
+    if (have < TABS[name].length) {
+      // New questions are always added as new columns at the end, so older rows stay lined up.
       sh.getRange(1, 1, 1, TABS[name].length).setValues([TABS[name]])
         .setFontWeight('bold').setBackground('#34465E').setFontColor('#FFFFFF');
       sh.setFrozenRows(1);
@@ -168,6 +172,15 @@ function buildSummary_(ss) {
     rows.push([a[1], '=IFERROR(ROUND(AVERAGEIFS(Responses!' + col + '2:' + col + ',' + real + '),2),"")']);
   });
   rows.push(['', '']);
+  rows.push(['Interest and follow up', 'Count']);
+  var col = function (h) { return columnLetter_(RESPONSE_HEADERS.indexOf(h) + 1); };
+  var countIf = function (h, v) { var c = col(h); return '=COUNTIFS(Responses!' + c + '2:' + c + ',"' + v + '",' + real + ')'; };
+  rows.push(['Kids classes: yes', countIf('Interested in kids classes', 'Yes')]);
+  rows.push(['Kids classes: maybe', countIf('Interested in kids classes', 'Maybe')]);
+  rows.push(['Koda Resolutions: signing up', countIf('Koda Resolutions', "Yes, I'm in!")]);
+  rows.push(['Koda Resolutions: thinking about it', countIf('Koda Resolutions', 'Thinking about it')]);
+  rows.push(['Want a coach to reach out', countIf('Wants a coach to reach out', 'Yes, please')]);
+  rows.push(['', '']);
   rows.push(['Coach', 'Top coach votes']);
   COACHES.forEach(function (c) {
     rows.push([c, '=COUNTIFS(\'Coach Feedback\'!D2:D,"' + c + '",\'Coach Feedback\'!E2:E,"Top coach",\'Coach Feedback\'!C2:C,"<>yes")']);
@@ -180,7 +193,9 @@ function buildSummary_(ss) {
   sh.getRange(1, 1, rows.length, 2).setValues(rows);
   sh.getRange('A1').setFontSize(16).setFontWeight('bold').setFontColor('#34465E');
   sh.getRange('A2').setFontColor('#5E725C');
-  [8, 9 + AREAS.length + 1, 9 + AREAS.length + 2 + COACHES.length + 1].forEach(function (r) {
+  var heads = [];
+  rows.forEach(function (r, i) { if (r[1] === 'Average (out of 5)' || r[1] === 'Count' || r[1] === 'Top coach votes' || r[1] === 'Needs improvement mentions') heads.push(i + 1); });
+  heads.forEach(function (r) {
     sh.getRange(r, 1, 1, 2).setFontWeight('bold').setBackground('#E8BCBC');
   });
   sh.setColumnWidth(1, 300);
