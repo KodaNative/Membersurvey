@@ -12,7 +12,7 @@
 
 var SHEET_ID = '13bRD_KfVcUq3DuS7VBgP_iiLFdoAIDgwhK0RmeSSz9U';
 
-var COACHES = ['Andi', 'Dyllan', 'Jordan', 'Molly', 'Natalie', 'Shyla', 'Teddy'];
+var COACHES = ['Andi', 'Dyllan', 'Jordan', 'Molly', 'Natalie', 'Shyla', 'Stevie', 'Teddy'];
 
 var AREAS = [
   ['programming', 'Programming'], ['coaching', 'Coaching'], ['community', 'Community'],
